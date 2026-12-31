@@ -1,0 +1,8 @@
+// Throne, side tables with regalia, and potted palms.
+Royal.furniture=(T,c)=>{const{mesh,gold,wood,floorY}=c,all=new T.Group(),velvet=new T.MeshStandardMaterial({color:0x6b0f1c,roughness:.9}),leaf=new T.MeshStandardMaterial({color:0x35532a,roughness:.8,side:T.DoubleSide});
+ const at=(x,z,ry=0)=>{const g=new T.Group();g.position.set(x,floorY,z);g.rotation.y=ry;all.add(g);return g},box=(g,m,w,h,d,x,y,z)=>mesh(new T.BoxGeometry(w,h,d),m,g,x,y,z),ball=(g,m,r,x,y,z)=>mesh(new T.SphereGeometry(r,16,10),m,g,x,y,z);
+ const throne=at(9.6,-7,-.55);box(throne,velvet,2,.45,1.7,0,1.3,0);box(throne,velvet,1.7,2.4,.3,0,2.7,-.75);for(const s of[-1,1]){box(throne,gold,.2,3.2,.2,s,2.6,-.75);ball(throne,gold,.2,s,4.3,-.75);box(throne,gold,.22,.18,1.6,s*1.05,2,0);for(const z of[-.7,.7])box(throne,gold,.2,1.1,.2,s*.9,.55,z)}box(throne,gold,2.1,.22,.3,0,3.9,-.75);
+ for(const[x,z]of[[-8.6,2.5],[8.8,-3.2]]){const t=at(x,z);mesh(new T.CylinderGeometry(1.3,1.3,.16,36),wood,t,0,1.5);mesh(new T.TorusGeometry(1.3,.05,8,48),gold,t,0,1.58).rotation.x=Math.PI/2;mesh(new T.CylinderGeometry(.14,.5,1.45,16),gold,t,0,.73);
+  box(t,velvet,.9,.18,.65,-.4,1.68,.2);mesh(new T.CylinderGeometry(.2,.05,.55,18),gold,t,.55,1.86,.35);ball(t,velvet,.34,.15,1.9,-.55);for(let i=0;i<4;i++)mesh(new T.TorusGeometry(.36,.035,6,32),gold,t,.15,1.9,-.55).rotation.y=i*Math.PI/4}
+ for(const[x,z]of[[-10,-9],[0,-11],[11,3],[-12,6]]){const p=at(x,z);mesh(new T.LatheGeometry([[0,0],[.4,0],[.3,.25],[.75,.8],[.6,1.3],[.7,1.4]].map(v=>new T.Vector2(...v)),24),gold,p);for(let i=0;i<14;i++){const l=ball(p,leaf,.8,Math.cos(i*2.4)*.5,1.9+(i%4)*.22,Math.sin(i*2.4)*.5);l.scale.set(1,.06,.22);l.rotation.set(0,-i*2.4,.5)}}
+ return all};

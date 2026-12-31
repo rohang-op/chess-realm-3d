@@ -26,6 +26,7 @@ button{cursor:pointer}button:hover,:focus-visible{border-color:var(--gold)}butto
 #fx,#flash{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}#flash{background:#fff1c4;opacity:0}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.cards button{text-align:left;transition:transform .2s,border-color .2s,box-shadow .2s}.cards b,.cards span{display:block}.cards span{color:var(--gold)}.cards .sel{border:2px solid var(--gold);box-shadow:0 0 16px #d4a94f66;transform:scale(1.03)}#begin{width:100%}
 </style>
+<link rel="stylesheet" href="royal/theme.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -65,6 +66,14 @@ button{cursor:pointer}button:hover,:focus-visible{border-color:var(--gold)}butto
 <div id="result" hidden role="dialog" aria-modal="true" aria-labelledby="rt"><div class="card"><button id="close" aria-label="Close">✕</button><div id="rbody"></div><button id="again">New game</button></div></div>
 <canvas id="fx"></canvas><div id="flash"></div>
 <script src="config.js"></script>
+<script src="royal/textures.js"></script>
+<script src="royal/pieces.js"></script>
+<script src="royal/environment/architecture.js"></script>
+<script src="royal/environment/decor.js"></script>
+<script src="royal/environment/furniture.js"></script>
+<script src="royal/environment/lighting.js"></script>
+<script src="royal/environment/index.js"></script>
+
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -86,7 +95,7 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;r
 const scene=new THREE.Scene();
 function canvasTex(size,draw){const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
 function radial(stops){return canvasTex(256,(g,n)=>{const r=g.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);stops.forEach(([o,c])=>r.addColorStop(o,c));g.fillStyle=r;g.fillRect(0,0,n,n)})}
-scene.background=radial([[0,'#383029'],[.6,'#1d1916'],[1,'#100e0d']]);
+scene.background=new THREE.Color(0x2a140f);
 // soft studio reflections: dim warm room with three softboxes
 const studio=new THREE.Scene();studio.background=new THREE.Color(0x191512);
 for(const[x,y,z,w,h,c,i]of[[0,9,3,9,5,0xfff0dc,2.2],[-9,3,0,3,7,0xf2eee8,.8],[4,4,-9,8,2,0xffc98a,1.6]]){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(i),side:THREE.DoubleSide}));o.position.set(x,y,z);o.lookAt(0,0,0);studio.add(o)}
@@ -95,11 +104,10 @@ const camera=new THREE.PerspectiveCamera(40,1,.1,100),ctl=new OrbitControls(came
 ctl.enablePan=false;ctl.minDistance=7;ctl.maxDistance=60;ctl.maxPolarAngle=1.45;
 const rig=new THREE.Group();scene.add(rig);
 function light(color,power,x,y,z){const l=new THREE.DirectionalLight(color,power);l.position.set(x,y,z);rig.add(l);return l}
-const sun=light(0xfff3e6,1.7,2.5,11,5.5);light(0xf1f3f6,.7,-8,6,2);light(0xfff0dc,1.1,-4,4.5,-8);light(0xe8edf5,.9,8,3.5,-4);light(0xfff6ea,.45,-9,3,-1);light(0xffffff,.35,0,12,0);
+const sun=light(0xffdcae,1.7,2.5,11,5.5);light(0xf1f3f6,.7,-8,6,2);light(0xfff0dc,1.1,-4,4.5,-8);light(0xe8edf5,.9,8,3.5,-4);light(0xfff6ea,.45,-9,3,-1);light(0xffffff,.35,0,12,0);
 rig.add(new THREE.HemisphereLight(0xf6f3ee,0x4a3d33,.6));
 Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7});Object.assign(sun.shadow,{bias:-.0002,normalBias:.02});
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(34,34),new THREE.MeshStandardMaterial({map:radial([[0,'#3a2e25'],[.5,'#231c17'],[1,'#120f0d']]),alphaMap:radial([[0,'#fff'],[.55,'#fff'],[1,'#000']]),transparent:true,roughness:.95,envMapIntensity:.2}));
-floor.rotation.x=-Math.PI/2;floor.position.y=-.73;floor.receiveShadow=true;scene.add(floor);
+
 
 function marble(base,vein,seed){const N=256,cv=()=>{const c=document.createElement('canvas');c.width=c.height=N;return c},c=cv(),mc=cv(),g=c.getContext('2d'),mg=mc.getContext('2d'),img=g.createImageData(N,N),met=g.createImageData(N,N);
  const hash=(x,y)=>{const n=Math.sin(x*127.1+y*311.7+seed*74.7)*43758.5453;return n-Math.floor(n)};
@@ -111,8 +119,8 @@ function marble(base,vein,seed){const N=256,cv=()=>{const c=document.createEleme
  g.putImageData(img,0,0);mg.putImageData(met,0,0);const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
  return new THREE.MeshPhysicalMaterial({map,metalnessMap:new THREE.CanvasTexture(mc),metalness:1,roughness:.46,clearcoat:.25,clearcoatRoughness:.35,color:base[0]>100?0xe4e0d8:0xffffff,envMapIntensity:base[0]>100?.55:.75})}
 const set=(base,vein,from)=>[0,1,2,3].map(i=>marble(base,vein,from+i));
-const mat={w:set([236,231,219],[196,154,70,45],1),b:set([17,17,20],[214,169,66,18],11)};
-const darkTile=set([66,62,61],[180,142,66,26],21);
+const mat={w:set([240,228,205],[190,150,90,28],1),b:set([48,7,15],[120,48,40,16],11)};
+const darkTile=set([106,18,31],[160,80,60,22],21);
 // soft view-angle sheen on black pieces only, so their contours read from every camera
 const obsidian=mat.b.map(m=>{const o=m.clone();o.roughness=.3;o.clearcoat=.5;o.envMapIntensity=1.1;
  o.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=vec3(.36,.33,.29)*pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.5);')};
@@ -120,8 +128,8 @@ const obsidian=mat.b.map(m=>{const o=m.clone();o.roughness=.3;o.clearcoat=.5;o.e
 const gold=new THREE.MeshStandardMaterial({color:0xbd9552,metalness:.95,roughness:.36});
 function mesh(geo,m,parent,x=0,y=0,z=0){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;parent.add(o);return o}
 const pos=sq=>V(sq.charCodeAt(0)-100.5,0,4.5-+sq[1]);
-const frame=marble([20,20,23],[180,140,60,22],31),board=new THREE.Group(),pieces=new THREE.Group(),marks=new THREE.Group();scene.add(board,pieces,marks);
-const walnut=new THREE.MeshStandardMaterial({roughness:.55,envMapIntensity:.4,map:canvasTex(512,(g,n)=>{g.fillStyle='#4f2f1c';g.fillRect(0,0,n,n);for(let i=0;i<220;i++){const y=Math.random()*n;g.strokeStyle=Math.random()<.7?'#1f0f07':'#8a5a35';g.globalAlpha=.1+Math.random()*.35;g.lineWidth=1+Math.random()*4;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(n/3,y+18,n*2/3,y-18,n,y+4);g.stroke()}})});
+const frame=marble([54,20,12],[96,44,22,20],31),board=new THREE.Group(),pieces=new THREE.Group(),marks=new THREE.Group();scene.add(board,pieces,marks);
+const walnut=new THREE.MeshStandardMaterial({roughness:.55,envMapIntensity:.4,map:canvasTex(512,(g,n)=>{g.fillStyle='#4a160f';g.fillRect(0,0,n,n);for(let i=0;i<220;i++){const y=Math.random()*n;g.strokeStyle=Math.random()<.7?'#1f0f07':'#8a3b25';g.globalAlpha=.1+Math.random()*.35;g.lineWidth=1+Math.random()*4;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(n/3,y+18,n*2/3,y-18,n,y+4);g.stroke()}})});
 mesh(new RoundedBoxGeometry(9.2,.6,9.2,3,.14),[walnut,walnut,frame,walnut,walnut,walnut],board,0,-.42);
 const contactMat=new THREE.MeshBasicMaterial({map:radial([[0,'rgba(0,0,0,.65)'],[.6,'rgba(0,0,0,.45)'],[1,'rgba(0,0,0,0)']]),transparent:true,depthWrite:false}),contactGeo=new THREE.PlaneGeometry(.96,.96);
 mesh(new THREE.BoxGeometry(8.16,.08,8.16),gold,board,0,-.13);
@@ -134,38 +142,18 @@ function label(t,x,z){const c=document.createElement('canvas');c.width=c.height=
 for(let i=0;i<8;i++)for(const s of[-1,1]){label('abcdefgh'[i],i-3.5,s*4.35);label(i+1,s*4.35,3.5-i)}
 
 /* ---------- procedural pieces ---------- */
-const lathe=p=>new THREE.LatheGeometry(p.map(([x,y])=>new THREE.Vector2(x,y)),28);
-const base=[[0,0],[.38,0],[.38,.09],[.3,.13],[.32,.19],[.24,.24]];
-const G={
- p:lathe([...base,[.13,.5],[.22,.54],[.1,.58],[0,.6]]),
- r:lathe([...base,[.2,.62],[.3,.68],[.3,.84],[0,.84]]),
- n:lathe([...base,[.24,.34],[0,.34]]),
- b:lathe([...base,[.11,.7],[.22,.74],[.1,.79],[0,.8]]),
- q:lathe([...base,[.13,.82],[.25,.88],[.15,.93],[.27,1.14],[0,1.08]]),
- k:lathe([...base,[.15,.88],[.27,.94],[.17,.99],[.25,1.18],[0,1.24]]),
- ball:new THREE.SphereGeometry(1,20,14),merlon:new THREE.BoxGeometry(.13,.15,.13),box:new THREE.BoxGeometry(1,1,1),
- mitre:lathe([[0,0],[.13,0],[.2,.14],[.17,.28],[.07,.4],[0,.44]]),slit:new THREE.TorusGeometry(.17,.016,6,28),
-};
-const horse=new THREE.Shape();
-[[-.22,0],[.22,0],[.2,.22],[.08,.33],[.33,.3],[.37,.43],[.12,.65],[.07,.79],[-.02,.66],[-.18,.55],[-.27,.3]].forEach(([x,y],i)=>i?horse.lineTo(x,y):horse.moveTo(x,y));
-G.head=new THREE.ExtrudeGeometry(horse,{depth:.16,bevelThickness:.05,bevelSize:.035,bevelSegments:3});G.head.translate(0,0,-.08);
-function piece(t,c,v){const g=new THREE.Group(),m=(c==='w'?mat.w:obsidian)[v%4],ball=(r,x,y,z,mt=m)=>mesh(G.ball,mt,g,x,y,z).scale.setScalar(r);
- mesh(G[t],m,g);const shade=new THREE.Mesh(contactGeo,contactMat);shade.rotation.x=-Math.PI/2;shade.position.y=.006;g.add(shade);g.userData.shade=shade;
- if(t==='p')ball(.18,0,.73,0);
- if(t==='r')for(let i=0;i<6;i++){const a=i*Math.PI/3;mesh(G.merlon,m,g,Math.cos(a)*.22,.9,Math.sin(a)*.22).rotation.y=-a}
- if(t==='n'){const h=mesh(G.head,m,g,0,.32);h.rotation.y=c==='w'?Math.PI/2:-Math.PI/2;[[-.05,.66],[-.13,.6],[-.21,.51],[-.24,.41],[-.27,.31],[-.26,.21]].forEach(([x,y])=>{const k=mesh(G.box,gold,h,x,y,0);k.scale.set(.1,.035,.12);k.rotation.z=-.6});const d=c==='w'?-1:1;for(const s of[-1,1])ball(.028,s*.13,.93,d*.09,gold)}
- if(t==='b'){mesh(G.mitre,m,g,0,.78);const s=mesh(G.slit,gold,g,0,.98);s.rotation.set(Math.PI/2-.55,0,0);ball(.06,0,1.25,0)}
- if(t==='q'){for(let i=0;i<8;i++){const a=i*Math.PI/4;ball(.05,Math.cos(a)*.25,1.18,Math.sin(a)*.25,gold)}ball(.11,0,1.18,0)}
- if(t==='k'){mesh(G.box,gold,g,0,1.42).scale.set(.07,.34,.07);mesh(G.box,gold,g,0,1.46).scale.set(.23,.07,.07);const r=mesh(G.slit,gold,g,0,1.18);r.scale.setScalar(1.45);r.rotation.x=Math.PI/2}
- return g}
+const royalPiece=Royal.pieces(THREE,mesh,gold);
+function piece(t,c,v){const g=royalPiece(t,(c==='w'?mat.w:obsidian)[v%4],c==='w'),shade=new THREE.Mesh(contactGeo,contactMat);shade.rotation.x=-Math.PI/2;shade.position.y=.006;g.add(shade);g.userData.shade=shade;return g}
 function sync(){pieces.clear();for(const row of game.board())for(const p of row)if(p){const g=piece(p.type,p.color,p.square.charCodeAt(0)+ +p.square[1]);g.position.copy(pos(p.square));g.userData.sq=p.square;pieces.add(g)}}
 
+const chamber=Royal.chamber(THREE,{mesh,gold,wood:walnut});scene.add(chamber);
+
 /* ---------- camera ---------- */
-const views={'3D perspective':[0,9,10,40],'Top view':[0,15,.01,40],'Isometric':[14,13,14,28],'Cinematic':[3,4,10,42],'Elevated':[-7,12,8,38]};
+const views={'3D perspective':[0,6.7,13.6,44],'Top view':[0,15,.01,40],'Isometric':[12,11,12,32],'Cinematic':[3,3.8,11,46],'Elevated':[-7,10,10,40]};
 for(const n in views)$('cam').add(new Option(n));
 try{const s=sessionStorage.getItem('cam');if(views[s])$('cam').value=s}catch{}
 function view(dur=1){const n=$('cam').value,[x,y,z,fov]=views[n],flip=(mode==='ai'||mode==='online')&&me==='b'?-1:1,k=Math.max(1,.95/camera.aspect);
- rig.rotation.y=flip<0?Math.PI:0;
+ rig.rotation.y=chamber.rotation.y=flip<0?Math.PI:0;
  try{sessionStorage.setItem('cam',n)}catch{}
  gsap.to(camera.position,{x:x*flip*k,y:y*k,z:z*flip*k,duration:dur,overwrite:true});
  gsap.to(camera,{fov,duration:dur,overwrite:true,onUpdate:()=>camera.updateProjectionMatrix()})}
@@ -173,7 +161,7 @@ $('cam').onchange=()=>view();$('reset').onclick=()=>view();
 new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();view(0)}).observe(stage);
 $('quality').onchange=e=>{const q=+e.target.value;renderer.setPixelRatio(Math.min(devicePixelRatio,[.8,1.5,2][q]));sun.castShadow=q>0;const size=q===2?2048:1024;if(sun.shadow.mapSize.x!==size){sun.shadow.mapSize.set(size,size);sun.shadow.map?.dispose();sun.shadow.map=null}};
 $('quality').onchange({target:$('quality')});
-renderer.setAnimationLoop(()=>{ctl.update();for(const g of pieces.children)g.userData.shade.position.y=.006-g.position.y;renderer.render(scene,camera)});
+renderer.setAnimationLoop(t=>{ctl.update();chamber.userData.tick(t,camera);for(const g of pieces.children)g.userData.shade.position.y=.006-g.position.y;renderer.render(scene,camera)});
 
 /* ---------- sound ---------- */
 let ac,out,drone,muted=false;
