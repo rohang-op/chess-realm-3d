@@ -10,4 +10,4 @@ Royal.architecture=(T,c)=>{const{mesh,gold,stone,floorY}=c,all=new T.Group();
   for(const x of holes){for(const side of[-2.75,2.75]){mesh(new T.CylinderGeometry(.28,.34,3.6,16),stone,w,x+side,1.9,.25);for(const y of[.2,3.7])mesh(new T.BoxGeometry(.85,.3,.85),stone,w,x+side,y,.25);mesh(new T.TorusGeometry(.33,.05,8,24),gold,w,x+side,3.45,.25).rotation.x=Math.PI/2}
    mesh(new T.BoxGeometry(5,.22,.4),stone,w,x,1.35,0);for(let i=-7;i<=7;i++)mesh(new T.SphereGeometry(.15,10,8),stone,w,x+i*.32,.75,0).scale.y=3.4}
   w.position.set(-Math.sin(angle)*dist,floorY,-Math.cos(angle)*dist);w.rotation.y=angle;w.userData={angle,dist};all.add(w);return w};
- all.userData.walls=[wall(30,[-7,7],12,0),wall(28,[-4,6],15,Math.PI/2),wall(28,[-6,4],15,-Math.PI/2)];return all};
+ all.userData.walls=[wall(30,[-7,7],12,0),wall(28,[-4,6],15,Math.PI/2),wall(28,[-6,4],15,-Math.PI/2),wall(30,[-7,7],14,Math.PI)];return all};

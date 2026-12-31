@@ -16,3 +16,17 @@ button{transition:box-shadow .2s}button:hover{box-shadow:0 0 12px #ffc44d88}
 #menu{background:#1d0407ee}.box{border:3px double var(--gold);border-radius:18px;padding:18px;background:#43090f}
 .card{background:linear-gradient(170deg,#5b0e17,#2a060b)}
 @media(max-width:760px){#side{width:auto;margin:4px;border-radius:14px}#side::before,#side::after{display:none}}
+#menu .box{position:relative;width:min(640px,100%);margin:auto}
+#back{position:absolute;top:10px;right:10px;width:40px;height:40px;color:var(--gold);font-size:18px}
+.tabs,#lobby{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#lobby{grid-template-columns:1fr 1fr}
+.tabs .sel{border:2px solid #ffd97a;box-shadow:0 0 16px #ffc44d99}
+.go{width:100%;margin-top:8px}
+.pr{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:6px}
+.pr input{min-width:0}
+.room{border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px;align-content:start;text-align:center}.room h2::after{content:none}.room p{margin:0}
+#menu .cards{grid-template-columns:repeat(4,1fr)}#menu .cards button{text-align:center}
+#menu details{border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+#msg:empty{display:none}
+#side .row #cam{grid-column:1/-1}#flip::before{content:"⇅"}
+@media(max-width:560px){#menu .cards,#lobby{grid-template-columns:1fr 1fr}#lobby{grid-template-columns:1fr}.tabs{font-size:12px}}

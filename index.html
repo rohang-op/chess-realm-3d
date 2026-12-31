@@ -35,20 +35,21 @@ button{cursor:pointer}button:hover,:focus-visible{border-color:var(--gold)}butto
  <div class="pl" id="p1"></div><div class="cap" id="c1"></div>
  <h2 id="status" aria-live="polite"></h2><div id="net"></div>
  <div class="pl" id="p0"></div><div class="cap" id="c0"></div>
- <div class="row"><select id="cam" aria-label="Camera view"></select><button id="reset">Reset camera</button></div>
+ <div class="row"><select id="cam" aria-label="Camera view"></select><button id="reset">Reset camera</button><button id="flip">Switch side</button></div>
  <div class="row"><button id="undo">Undo</button><button id="restart">Restart</button><button id="draw">Offer draw</button><button id="resign">Resign</button></div>
  <div class="row"><button id="mute">Sound on</button><button id="full">Fullscreen</button><button id="home">Menu</button></div>
  <div id="moves"></div>
 </aside>
 
 <div id="menu"><div class="box">
+ <button id="back" aria-label="Close and return to game" hidden>✕</button>
  <h1>Chess Realm 3D</h1>
- <button id="local">Local two players</button>
- <button id="ai">Play against computer</button>
- <div id="levels" hidden><div class="cards"></div><button id="begin">Start match</button><input type="hidden" id="level" value="2"></div>
- <button id="online">Play online</button>
- <div id="lobby" hidden class="row"><button id="create">Create room</button><input id="code" placeholder="Room code" size="10" maxlength="6"><button id="join">Join room</button></div>
- <details><summary>Settings</summary>
+ <div class="tabs" role="tablist"><button id="local" role="tab">♟ Local two players</button><button id="ai" role="tab">🖵 Play against computer</button><button id="online" role="tab">🌐︎ Play online</button></div>
+ <div id="pLocal"><div class="pr"><span>Player 1</span><input id="n1" maxlength="16" placeholder="Player 1" aria-label="Player 1 name"><select id="s1" aria-label="Player 1 colour"><option value="w" selected>White</option><option value="b">Black</option></select></div><div class="pr"><span>Player 2</span><input id="n2" maxlength="16" placeholder="Player 2" aria-label="Player 2 name"><select id="s2" aria-label="Player 2 colour"><option value="w">White</option><option value="b" selected>Black</option></select></div><button id="startLocal" class="go">▶ Start match</button></div>
+ <div id="levels" hidden><div class="cards"></div><button id="begin" class="go">▶ Start match</button><input type="hidden" id="level" value="2"></div>
+ <div id="lobby" hidden><div class="room"><h2>Create Room</h2><p>Start a room and share its code with a friend.</p><button id="create">Create room</button></div><div class="room"><h2>Join Room</h2><p>Enter your friend’s room code.</p><input id="code" placeholder="Room code" size="10" maxlength="6" aria-label="Room code"><button id="join">Join room</button></div></div>
+ <p id="msg" role="status"></p>
+ <details open><summary>Settings</summary>
   <label>Your name<input id="pname" maxlength="16" placeholder="Player"></label>
   <label>Your colour (computer)<select id="color"><option value="w">White</option><option value="b">Black</option></select></label>
   
@@ -57,10 +58,8 @@ button{cursor:pointer}button:hover,:focus-visible{border-color:var(--gold)}butto
   <label>Volume<input id="vol" type="range" min="0" max="1" step=".05" value=".5"></label>
   <label>Background ambience<input id="amb" type="checkbox"></label>
  </details>
- <details><summary>How to play</summary><p>Click or tap a piece, then a highlighted square. Drag to rotate, scroll or pinch to zoom. Standard chess rules apply.</p></details>
- <details><summary>Online setup</summary><p>Put your Supabase URL and publishable key in config.js, then follow README.md. Online play is casual: moves are checked only in each browser.</p></details>
- <p id="msg" role="status"></p>
-</div></div>
+ <details open><summary>How to play</summary><p>Click or tap a piece, then a highlighted square. Drag to rotate, scroll or pinch to zoom. Standard chess rules apply.</p></details>
+ </div></div>
 <div id="modal" hidden><div class="box"><h2 id="q"></h2><div class="row" id="opts"></div></div></div>
 
 <div id="result" hidden role="dialog" aria-modal="true" aria-labelledby="rt"><div class="card"><button id="close" aria-label="Close">✕</button><div id="rbody"></div><button id="again">New game</button></div></div>
@@ -86,6 +85,7 @@ const {SUPABASE_URL='',SUPABASE_KEY=''}=window.CHESS_CONFIG||{};
 
 const $=id=>document.getElementById(id),V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const game=new Chess(),stage=$('stage');
+let side=1,lvl=2,orbit,localNames={};
 let mode=null,me='w',over='',sel=null,busy=false,gen=0,clock={w:600,b:600},last=Date.now(),sb,chan,linked=false,aiTimer,recorded=false,undone=false,fxId,popTimer,icons,names={};
 const clean=t=>String(t||'').replace(/[<>&"']/g,'').trim().slice(0,16),myName=()=>clean($('pname').value);
 
@@ -152,8 +152,8 @@ const chamber=Royal.chamber(THREE,{mesh,gold,wood:walnut});scene.add(chamber);
 const views={'3D perspective':[0,6.7,13.6,44],'Top view':[0,15,.01,40],'Isometric':[12,11,12,32],'Cinematic':[3,3.8,11,46],'Elevated':[-7,10,10,40]};
 for(const n in views)$('cam').add(new Option(n));
 try{const s=sessionStorage.getItem('cam');if(views[s])$('cam').value=s}catch{}
-function view(dur=1){const n=$('cam').value,[x,y,z,fov]=views[n],flip=(mode==='ai'||mode==='online')&&me==='b'?-1:1,k=Math.max(1,.95/camera.aspect);
- rig.rotation.y=chamber.rotation.y=flip<0?Math.PI:0;
+function view(dur=1){orbit?.kill();const n=$('cam').value,[x,y,z,fov]=views[n],flip=side,k=Math.max(1,.95/camera.aspect);
+ rig.rotation.y=flip<0?Math.PI:0;
  try{sessionStorage.setItem('cam',n)}catch{}
  gsap.to(camera.position,{x:x*flip*k,y:y*k,z:z*flip*k,duration:dur,overwrite:true});
  gsap.to(camera,{fov,duration:dur,overwrite:true,onUpdate:()=>camera.updateProjectionMatrix()})}
@@ -265,7 +265,7 @@ async function fallback(L,live){const c=new Chess(game.fen()),list=c.moves({verb
  return best.from+best.to+(best.promotion||'')}
 function think(){clearTimeout(aiTimer);const id=++ticket;if(running){running.terminate();running=null;engine=null}
  if(mode!=='ai'||over||busy||game.turn()===me)return;ui('Computer is thinking');
- const g=gen,live=()=>g===gen&&id===ticket&&!over,L=LV[$('level').value-1],moves=game.history({verbose:true}).map(m=>m.from+m.to+(m.promotion||''));
+ const g=gen,live=()=>g===gen&&id===ticket&&!over,L=LV[lvl-1],moves=game.history({verbose:true}).map(m=>m.from+m.to+(m.promotion||''));
  const move=u=>u&&play(u.slice(0,2),u.slice(2,4),u[4]);
  aiTimer=setTimeout(async()=>{try{
   try{const w=await load();if(!live())return;const u=await stockfish(w,L,moves);if(!live())return;$('net').textContent=`${L.name} level`;if(move(u))return}catch(e){console.warn(e.message)}
@@ -278,13 +278,13 @@ const sym={p:'♟',n:'♞',b:'♝',r:'♜',q:'♛'},fmt=s=>`${Math.floor(s/60)}:
 function pawnIcons(){if(icons)return icons;const size=renderer.getSize(new THREE.Vector2()),ratio=renderer.getPixelRatio(),cam=new THREE.PerspectiveCamera(30,1,.1,20);cam.position.set(0,1.1,2.3);cam.lookAt(0,.4,0);renderer.setPixelRatio(1);renderer.setSize(192,192,false);
  icons=['w','b'].map(c=>{const sc=new THREE.Scene();sc.background=new THREE.Color(c==='w'?0x2b2119:0x8a7558);sc.environment=scene.environment;const l=new THREE.DirectionalLight(0xffedd5,2);l.position.set(2,4,3);const g=piece('p',c,0);g.remove(g.userData.shade);sc.add(l,g);renderer.render(sc,cam);return renderer.domElement.toDataURL()});
  renderer.setPixelRatio(ratio);renderer.setSize(size.x,size.y);return icons}
-function record(score){const level=$('level').value;let st={r:1200,cur:0,best:0},saved=true,delta=0;
+function record(score){const level=lvl;let st={r:1200,cur:0,best:0},saved=true,delta=0;
  try{st={...st,...JSON.parse(localStorage.getItem('chessRealm.computer'))}}catch{saved=false}
  const counted=!(undone&&score===1);
  if(counted){delta=Math.round(32*(score-1/(1+10**((LV[level-1].rating-st.r)/400))));st.r+=delta;st.cur=score===1?st.cur+1:0;st.best=Math.max(st.best,st.cur);
   try{localStorage.setItem('chessRealm.computer',JSON.stringify(st))}catch{saved=false}}
  return{...st,delta,saved,counted}}
-const who=c=>mode==='ai'?(c===me?myName()||'You':'Computer'):mode==='online'?(c===me?myName()||'You':names[c]||'Opponent'):c==='w'?'White':'Black';
+const who=c=>mode==='ai'?(c===me?myName()||'You':'Computer'):mode==='online'?(c===me?myName()||'You':names[c]||'Opponent'):localNames[c]||(c==='w'?'White':'Black');
 function stopFx(){clearTimeout(popTimer);cancelAnimationFrame(fxId);$('fx').getContext('2d').clearRect(0,0,$('fx').width,$('fx').height);gsap.killTweensOf($('flash'));gsap.killTweensOf(camera);$('flash').style.opacity=0;camera.zoom=1;camera.updateProjectionMatrix();$('result').hidden=true}
 function celebrate(win){const c=$('fx'),g=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight,n=[60,140,220][$('quality').value],t0=performance.now(),
  bits=Array.from({length:n},(_,i)=>({x:Math.random()*W,y:-Math.random()*H,v:150+Math.random()*180,a:Math.random()*6,c:['#ffd15c','#d4a94f','#fff3c4'][i%3]}));
@@ -297,14 +297,14 @@ function outcome(){if(!over||recorded)return;recorded=true;
  (!win?[440,440]:lost?[392,330,262,196]:[523,659,784,1047]).forEach((f,i)=>tone(f,.45,'triangle',i*.18));
  const title=!win?'GAME DRAW':mode==='local'?`${who(win).toUpperCase()} WINS!`:lost?'YOU LOST!':'YOU WON!';
  const sub=!win?over:!mate?over:mode==='ai'?(lost?'COMPUTER WINS':'CHECKMATE ACHIEVED'):mode==='online'?`${who(win)} wins by checkmate`:'CHECKMATE ACHIEVED';
- const rating=st?`<div>${LV[$('level').value-1].name} level</div><div>COMPUTER RATING</div><div class="big">${st.r} <small>${st.delta>=0?'+':''}${st.delta}</small></div><p>Win streak ${st.cur}, best ${st.best}</p>${st.counted?'':'<p>Win not rated because Undo was used.</p>'}${st.saved?'':'<p>Not saved: browser storage is unavailable.</p>'}`
+ const rating=st?`<div>${LV[lvl-1].name} level</div><div>COMPUTER RATING</div><div class="big">${st.r} <small>${st.delta>=0?'+':''}${st.delta}</small></div><p>Win streak ${st.cur}, best ${st.best}</p>${st.counted?'':'<p>Win not rated because Undo was used.</p>'}${st.saved?'':'<p>Not saved: browser storage is unavailable.</p>'}`
   :`<p>${mode==='online'?'Unrated. Ratings and streaks need server verification, which is not set up.':'Local games are unrated.'}</p>`;
  const show=()=>{const[w,b]=pawnIcons(),side=(img,c)=>`<div><img src="${img}" alt="${c==='w'?'White':'Black'} pawn"><div>${who(c)}</div></div>`;
   $('rbody').innerHTML=`<h1 id="rt">${title}</h1><div>${sub}</div><div class="vs">${side(w,'w')}<strong>${win?win==='w'?'1–0':'0–1':'½–½'}</strong>${side(b,'b')}</div>${rating}<p>White ${fmt(clock.sw)}, Black ${fmt(clock.sb)}<br>Total ${fmt(total)}</p>`;
   $('result').hidden=false;$('again').textContent='New game';$('again').focus()};
  const party=mate&&!lost;if(party)celebrate(win);popTimer=setTimeout(show,party?1500:300)}
 function ui(note){outcome();const h=game.history({verbose:true});
- for(const[i,c]of[[0,'w'],[1,'b']]){const name=mode==='ai'?(c===me?myName()||'You':'Computer'):mode==='online'?(c===me?myName()||'You':names[c]||'Opponent'):'Player';
+ for(const[i,c]of[[0,'w'],[1,'b']]){const name=mode==='ai'?(c===me?myName()||'You':'Computer'):mode==='online'?(c===me?myName()||'You':names[c]||'Opponent'):localNames[c]||'Player';
   $('p'+i).innerHTML=`<span><b class="av ${c}">${c==='w'?'♔':'♚'}</b> ${c==='w'?'White':'Black'}, ${name}</span><span class="clock">${fmt(clock[c])}</span>`;$('p'+i).classList.toggle('on',game.turn()===c&&!over);
   $('c'+i).textContent=h.filter(m=>m.color===c&&m.captured).map(m=>sym[m.captured]).join(' ')}
  $('status').textContent=over||note||`${game.turn()==='w'?'White':'Black'} to move${game.isCheck()?', check':''}`;
@@ -318,9 +318,12 @@ function tick(){const now=Date.now(),dt=(now-last)/1000;last=now;
  ui($('status').textContent==='Computer is thinking'?'Computer is thinking':'')}
 setInterval(tick,250);
 function reset(){gen++;clearTimeout(aiTimer);game.reset();over='';sel=null;busy=false;marks.clear();$('modal').hidden=true;clock.w=clock.b=60*$('mins').value;clock.sw=clock.sb=0;last=Date.now();recorded=undone=false;stopFx();sync();ui();view();think()}
-function start(m,color){audio();if($('amb').checked&&!drone)ambience();mode=m;me=color;if(m==='ai'){if(dead){engine=null;dead=false}load().catch(()=>{})}$('menu').hidden=true;$('net').textContent=m==='ai'?`${LV[$('level').value-1].name} level`:'';reset()}
-$('local').onclick=()=>start('local','w');$('ai').onclick=()=>$('levels').hidden=!$('levels').hidden;
-$('begin').onclick=()=>start('ai',$('color').value);
+function start(m,color){audio();if($('amb').checked&&!drone)ambience();if(m!=='online')leave();mode=m;me=color;side=m!=='local'&&color==='b'?-1:1;if(m==='ai'){if(dead){engine=null;dead=false}load().catch(()=>{})}$('menu').hidden=true;$('net').textContent=m==='ai'?`${LV[lvl-1].name} level`:'';reset()}
+function tab(id){for(const[t,panel]of[['local','pLocal'],['ai','levels'],['online','lobby']]){$(panel).hidden=t!==id;$(t).classList.toggle('sel',t===id);$(t).setAttribute('aria-selected',t===id)}$('msg').textContent=''}
+$('local').onclick=()=>tab('local');$('ai').onclick=()=>tab('ai');tab('local');
+$('s1').onchange=()=>$('s2').value=$('s1').value==='w'?'b':'w';$('s2').onchange=()=>$('s1').value=$('s2').value==='w'?'b':'w';
+$('startLocal').onclick=()=>{localNames={[$('s1').value]:clean($('n1').value)||'Player 1',[$('s2').value]:clean($('n2').value)||'Player 2'};start('local','w')};
+$('begin').onclick=()=>{lvl=+$('level').value;start('ai',$('color').value)};
 LV.forEach((L,i)=>{const b=document.createElement('button');b.innerHTML=`<b>${L.name}</b><small>${L.text}</small><span aria-label="Strength ${i+1} of 4">${'●'.repeat(i+1)}${'○'.repeat(3-i)}</span>`;
  b.onclick=()=>{$('level').value=i+1;[...b.parentNode.children].forEach(x=>{x.classList.toggle('sel',x===b);x.setAttribute('aria-pressed',x===b)})};document.querySelector('.cards').append(b);if(i===1)b.click()});
 $('restart').onclick=()=>reset();
@@ -331,7 +334,12 @@ $('draw').onclick=()=>{
  if(mode==='online'){send('offer');$('net').textContent='Draw offered';return}
  if(mode==='ai'){const s=score(game)*(game.turn()===me?-1:1);s<=0?end('Draw agreed'):ui('Computer declines the draw');return}
  ask('Opponent: accept a draw?',[['Accept',1],['Decline',0]],v=>v&&end('Draw agreed'))};
-$('home').onclick=()=>{gen++;clearTimeout(aiTimer);mode=null;stopFx();leave();$('modal').hidden=true;$('menu').hidden=false};
+$('home').onclick=()=>{$('back').hidden=!mode;$('menu').hidden=false};
+$('back').onclick=()=>$('menu').hidden=true;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&mode)$('menu').hidden=true});
+function quit(){gen++;clearTimeout(aiTimer);mode=null;stopFx();leave();$('modal').hidden=true;$('back').hidden=true;$('menu').hidden=false}
+$('flip').onclick=()=>{if(orbit?.isActive())return;side*=-1;gsap.killTweensOf(camera.position);const from=camera.position.clone(),o={a:0},up=V(0,1,0);rig.rotation.y=side<0?Math.PI:0;
+ orbit=gsap.to(o,{a:Math.PI,duration:1.4,ease:'power2.inOut',onUpdate:()=>camera.position.copy(from).applyAxisAngle(up,o.a)})};
 
 $('close').onclick=stopFx;
 $('again').onclick=()=>{if(mode!=='online')return reset();if(!linked){$('again').textContent='Opponent is not connected';return}send('again');$('again').textContent='Waiting for opponent'};
@@ -340,7 +348,7 @@ $('again').onclick=()=>{if(mode!=='online')return reset();if(!linked){$('again')
 function send(event,payload={}){if(mode==='online'&&chan)chan.send({type:'broadcast',event,payload})}
 function leave(){if(chan){sb.removeChannel(chan);chan=null}linked=false}
 const state=()=>send('state',{pgn:game.pgn(),n:game.history().length,clock,over});
-$('online').onclick=()=>{if(!SUPABASE_URL||!SUPABASE_KEY){$('msg').textContent='Online play is off. Add your Supabase URL and key in the file (see Online setup).';return}$('lobby').hidden=false};
+$('online').onclick=()=>{tab('online');if(!SUPABASE_URL||!SUPABASE_KEY)$('msg').textContent='Online play is off. Add your Supabase URL and key in config.js.'};
 async function connect(code,color){
  try{sb??=(await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm')).createClient(SUPABASE_URL,SUPABASE_KEY);
   if(!(await sb.auth.getSession()).data.session){const{error}=await sb.auth.signInAnonymously();if(error)throw error}await sb.realtime.setAuth()}catch(e){console.error(e);$('msg').textContent='Could not sign in to Supabase. Check config.js and that anonymous sign-ins are on.';return}
@@ -349,7 +357,7 @@ async function connect(code,color){
  chan=sb.channel('chess-'+code,{config:{private:true,presence:{key:id}}});
  const on=(e,f)=>chan.on('broadcast',{event:e},({payload})=>f(payload));
  chan.on('presence',{event:'sync'},()=>{const all=Object.values(chan.presenceState()).flat().sort((a,b)=>a.joined-b.joined);
-  if(all.findIndex(p=>p.id===id)>1){$('msg').textContent='That room is full.';$('home').onclick();return}
+  if(all.findIndex(p=>p.id===id)>1){$('msg').textContent='That room is full.';quit();return}
   const foe=all.find(p=>p.id!==id&&p.color!==me);linked=!!foe;if(foe)names[foe.color]=clean(foe.name);$('net').textContent=`Room ${code}: ${linked?'opponent connected':'waiting for opponent, clocks paused'}`;
   if(linked&&(me==='w'||game.history().length))state();ui()});
  on('move',d=>{const apply=()=>{if(busy)return setTimeout(apply,100);if(over)return;if(d.n!==game.history().length+1||game.turn()===me||!play(d.from,d.to,d.p))return send('need');Object.assign(clock,d.clock)};apply()});
